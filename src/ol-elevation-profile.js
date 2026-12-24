@@ -2366,11 +2366,13 @@ import * as d3 from 'd3';
       this._focus.select('.oep-focus-dot').attr('cx', x(d.x)).attr('cy', y(d.z));
       let yLbl = y(d.z) - 16; if (yLbl < 12) yLbl = y(d.z) + 22;
       const t = this._focus.select('.oep-focus-txt').attr('x', x(d.x)).attr('y', yLbl).text(this._tooltipText(d));
+      // L'ancrage d'abord, la boîte ensuite : elle se déplace avec lui, seule sa largeur n'en dépend pas.
+      const halfWidth = t.node().getBBox().width / 2;
+      if (x(d.x) + halfWidth > this._dims.innerW) t.attr('text-anchor', 'end');
+      else if (x(d.x) - halfWidth < 0) t.attr('text-anchor', 'start');
+      else t.attr('text-anchor', 'middle');
       const bb = t.node().getBBox();
       this._focus.select('.oep-focus-bg').attr('x', bb.x - 4).attr('y', bb.y - 2).attr('width', bb.width + 8).attr('height', bb.height + 4);
-      if (x(d.x) + bb.width / 2 > this._dims.innerW) t.attr('text-anchor', 'end');
-      else if (x(d.x) - bb.width / 2 < 0) t.attr('text-anchor', 'start');
-      else t.attr('text-anchor', 'middle');
     }
     /**
      * Point du profil à une abscisse quelconque, interpolé entre les deux échantillons qui
@@ -2420,14 +2422,17 @@ import * as d3 from 'd3';
       this.element.style.display = 'none';
       this._adjustAttribution();
     }
+    /**
+     * Register a custom theme.
+     *
+     * A static method, not a function assigned to the class: TypeScript leaves the latter
+     * out of the exports of the generated declarations.
+     * @param {string} name
+     * @param {{area:string,line:string,axis:string,text:string,focus:string}} colors
+     */
+    static addTheme(name, colors) { THEMES[name] = colors; }
   }
 
-  /**
-   * Register a custom theme.
-   * @param {string} name
-   * @param {{area:string,line:string,axis:string,text:string,focus:string}} colors
-   */
-  ElevationProfile.addTheme = (name, colors) => { THEMES[name] = colors; };
   ElevationProfile.THEMES = THEMES;
   /** Known keyless terrain-tile sources, keyed by `dem.source` name. */
   ElevationProfile.DEM_PRESETS = DEM_PRESETS;
