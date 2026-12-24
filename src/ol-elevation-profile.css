@@ -40,6 +40,10 @@
 .oep-header { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 2px 2px; }
 .oep-title  { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oep-title a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.oep-info   { flex: 0 0 auto; display: inline-flex; color: var(--oep-text); opacity: .7; border-radius: 50%; }
+.oep-info[hidden] { display: none; }
+.oep-info:hover, .oep-info:focus-visible { opacity: 1; }
+.oep-info svg { width: 18px; height: 18px; display: block; }
 .oep-stats  { flex: 1 1 auto; min-width: 0; font-size: 11px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oep-stats a { color: var(--oep-focus); }
 .oep-stats .oep-up   { color: #c0392b; }

@@ -40,7 +40,8 @@ const p = new ElevationProfile({
   theme: 'steelblue', slope: true, smoothing: 100,
   dem: { track: { url: 'profils/{id}.json' } },
   verticalScale: { exaggeration: 6 },
-  titleProperty: 'name', titleLink: 'url',
+  titleProperty: 'name', titleLink: 'url', titleLinkStyle: 'icon',
+  focusLabel: 'clear', tooltipFormat: (point, units) => [units + point.x, String(point.slope)],
   headerItems: ['distance', 'ascent', 'descent', 'minmax'],
   tooltipItems: ['distance', 'elevation', 'slope'],
   lang: 'fr'

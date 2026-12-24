@@ -74,7 +74,7 @@ Clés propres à une source :
 
 Un remplissage est **tout ou rien** : un seul point non résolu l'abandonne, et le profil reste ce qu'il aurait été sans. L'événement `demload` en rend compte, `{ ok, zoom, tiles }`, avec `zoom: null` et `tiles: 0` pour une source non tuilée. Voir [Modèle de terrain](/fr/guide/fonctions#modele-de-terrain).
 
-`track` est la seule source qui n'échantillonne pas un modèle aux points de la trace, et elle accepte deux formes de réponse, qui ne veulent pas dire la même chose. `[[lon, lat, z], …]` porte **sa propre géométrie** et remplace celle de l'entité : un profil décimé à l'ingestion est accepté tel quel. Les horodatages de l'entité sont alors abandonnés, puisqu'ils ne correspondent plus à rien. Un simple `[z, …]` garde l'ancien sens : une valeur par point de la géométrie, et la longueur doit correspondre exactement. Dans les deux cas l'entité de la carte n'est jamais modifiée.
+`track` est la seule source qui n'échantillonne pas un modèle aux points de la trace, et elle accepte deux formes de réponse, qui ne veulent pas dire la même chose. `[[lon, lat, z], …]` porte **sa propre géométrie** et remplace celle de l'entité (une liste de telles listes, `[[[lon, lat, z], …], …]`, est une trace en plusieurs morceaux, que rien ne relie) : un profil décimé à l'ingestion est accepté tel quel. Les horodatages de l'entité sont alors abandonnés, puisqu'ils ne correspondent plus à rien. Un simple `[z, …]` garde l'ancien sens : une valeur par point de la géométrie, et la longueur doit correspondre exactement. Dans les deux cas l'entité de la carte n'est jamais modifiée.
 
 **`smoothing`** : lissage de l'altitude. L'altitude de chaque point est remplacée par la moyenne des altitudes rencontrées sur **une demi-fenêtre de part et d'autre, le long du tracé**. La valeur est une distance en **mètres de tracé**, non un nombre de points : `smoothing: 100` moyenne sur 100 m que l'enregistrement porte un point par seconde ou un point tous les dix mètres. Défaut : `0` (altitudes brutes).
 
@@ -185,6 +185,10 @@ Un bouton **retour** paraît à partir du deuxième niveau et défait un recadra
 
 **`tooltipItems`** : contenu de l'infobulle de survol, parmi `'distance'`, `'elevation'`, `'slope'`, `'time'` (temps écoulé au point, si le tracé porte le temps). Défaut : `['distance','elevation']`.
 
+**`tooltipFormat`** : écrit soi-même les textes de l'infobulle, à la place de `tooltipItems`. Une fonction `(point, units) => string[]`, un texte par info, `point` valant `{ x, z, slope, t }` (mètres, mètres, pour cent, secondes ou `null`). Défaut : `null`.
+
+**`focusLabel`** : place de l'infobulle. `'point'` la pose à distance fixe du point. `'clear'` la pose juste au-dessus du plus haut de la courbe sur sa largeur, ou juste au-dessous du plus bas faute de place : elle ne couvre jamais la courbe. Environ 28 px de marge haute (`margins.top`) garantissent qu'il y a toujours la place. Défaut : `'point'`.
+
 **`headerItems`** : contenu de la ligne d'entête. Jetons : `'distance'`, `'ascent'`, `'descent'`, `'min'`, `'max'`, `'minmax'`, `'duration'` (durée totale). Une entrée peut aussi être un objet tirant une propriété du feature : `{ property, label?, asLink?, linkText? }` (`asLink` rend une URL sous forme de lien). Défaut : `['distance','ascent','descent','minmax']`.
 
 **`titleProperty`** : la propriété du feature utilisée comme titre, ou une **liste** de propriétés essayées dans l'ordre — la première qui porte une valeur gagne, une valeur vide étant enjambée. Un feature qui ne répond à aucune retombe sur le libellé `untitled`, traduit. Défaut : `'name'`.
@@ -195,6 +199,8 @@ Un bouton **retour** paraît à partir du deuxième niveau et défait un recadra
 new OlElevationProfile({ titleProperty: ['parcours', 'name'], titleLink: 'fiche' })
 new OlElevationProfile({ titleLink: ['link', 'url'] })     // selon ce que porte le jeu
 ```
+
+**`titleLinkStyle`** : forme de ce lien. `'title'` rend le titre cliquable ; `'icon'` laisse le titre en texte et pose un bouton « i » juste à sa droite, nommé par le libellé `titleLink`. Défaut : `'title'`.
 
 **`lang`** : langue des libellés livrés : `'en'` (défaut), `'fr'`, `'es'`, `'it'`, `'de'`. Un code inconnu retombe sur l'anglais plutôt que de laisser des clés vides. Chaque jeu est complet : une traduction à trous ferait cohabiter deux langues dans le même panneau.
 
@@ -291,9 +297,12 @@ const profile = new OlElevationProfile({
 
   // Contenu
   tooltipItems: ['distance', 'elevation'],                  // + 'slope', 'time'
+  tooltipFormat: null,              // (point, units) => string[]
+  focusLabel: 'point',              // 'point' | 'clear' : ne couvre jamais la courbe
   headerItems: ['distance', 'ascent', 'descent', 'minmax'], // + 'min','max','duration' ou {property,...}
   titleProperty: 'name',            // ou une liste, essayée dans l'ordre
   titleLink: null,                  // un nom, ou une liste : la première vraie URL gagne
+  titleLinkStyle: 'title',          // 'title' | 'icon' : un bouton « i » après le titre
   lang: 'en',                       // 'en' | 'fr' | 'es' | 'it' | 'de'
   labels: {}                        // surcharges clé à clé, par-dessus lang
 })

@@ -83,7 +83,7 @@ check('visible after setFeature', p.element.style.display === '');
 check('color auto = track colour', p.element.style.getPropertyValue('--oep-area') === '#c4541a');
 check('stats.duration ~ 6480 s', Math.abs(p.getStats().duration - 6480) < 1);
 p.setOptions({ tooltipItems: ['time'] });
-check('tooltip time = elapsed time at the point', p._tooltipText(p._samples[p._samples.length-1]) === '1 h 48 min');
+check('tooltip time = elapsed time at the point', p._tooltipTexts(p._samples[p._samples.length-1]).join() === '1 h 48 min');
 p.setOptions({ tooltipItems: ['distance','elevation','slope'] });
 
 // ignoreStops (moving time): the middle segment is a stop (same coords, +3600 s)

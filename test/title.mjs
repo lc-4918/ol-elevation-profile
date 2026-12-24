@@ -63,5 +63,24 @@ check('link: null never links', titre({ titleLink: null }, { name: 'x', url: URL
 check('link: the title text is unchanged by the link',
   titre({ titleLink: 'url' }, { name: 'Col', url: URL1 }).texte === 'Col');
 
+// ---- the link as an "i" button ---------------------------------------------
+const icon = (opts, props) => {
+  const p = new Profile(Object.assign({ dem: null, titleLink: 'url', titleLinkStyle: 'icon' }, opts));
+  p.setFeature({ getGeometry: () => geom, get: (k) => props[k],
+                 getProperties: () => props, getStyle: () => null });
+  const button = p.element.querySelector('.oep-info');
+  return { p, button, titleLinked: !!p.element.querySelector('.oep-title a') };
+};
+let shown = icon({ lang: 'fr' }, { name: 'Col', url: URL1 });
+check('icon: the title stays plain text', !shown.titleLinked);
+check('icon: the button carries the link', !shown.button.hidden && shown.button.getAttribute('href') === URL1);
+check('icon: it sits between the title and the figures',
+  shown.button.previousSibling.className === 'oep-title' && shown.button.nextSibling.className === 'oep-stats');
+check('icon: it is named in the language of the panel', shown.button.getAttribute('aria-label') === 'Ouvrir la page de la trace');
+check('icon: hidden when there is nothing to link', icon({}, { name: 'Col', url: 'n/a' }).button.hidden);
+shown.p.clear();
+check('icon: hidden once the profile is cleared', shown.button.hidden && !shown.button.hasAttribute('href'));
+check('icon: absent by default', icon({ titleLinkStyle: 'title' }, { name: 'Col', url: URL1 }).button.hidden);
+
 console.log(ok ? '\n>>> ALL TITLE TESTS PASS' : '\n>>> FAILURES');
 process.exit(ok ? 0 : 1);

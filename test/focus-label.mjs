@@ -60,5 +60,44 @@ for (const [place, fraction] of [...CASES, ...CASES.slice().reverse()]) {
   check(`moving to the ${place}: background under the text`, hover(profile, fraction).aligned);
 }
 
+// ---- the label that never covers the curve -----------------------------------
+// Peaks and valleys narrower than the label: its neighbours matter, not only the point.
+const HEIGHTS = [600, 900, 620, 640, 1000, 600, 610, 980, 990, 605, 600];
+const rugged = {
+  getType: () => 'LineString',
+  getCoordinates: () => HEIGHTS.map((z, i) => [...fromLonLat([6 + i / 100, 45]), z]),
+  getClosestPoint: () => [0, 0], getExtent: () => [0, 0, 1, 1]
+};
+const clear = new Profile({ dem: null, width: 600, height: 200, focusLabel: 'clear', margins: { top: 30 },
+  tooltipFormat: (point) => [`${Math.round(point.x)} m`, `${Math.round(point.z)} m`] });
+clear.setFeature({ getGeometry: () => rugged, get: () => undefined, getProperties: () => ({}), getStyle: () => null });
+let covered = 0, outside = 0;
+const tops = new Set();
+for (let step = 0; step <= 400; step++) {
+  clear._setFocus(clear._sampleAt(clear.getStats().distance * step / 400));
+  const box = clear.element.querySelector('.oep-focus-bg');
+  const [left, top, width, height] = ['x', 'y', 'width', 'height'].map((name) => Number(box.getAttribute(name)));
+  tops.add(Math.round(top));
+  if (left < 0 || left + width > clear._dims.innerW + 1e-6 || top < -clear._dims.mt) outside++;
+  for (let px = left; px <= left + width; px++) {
+    const curve = clear._y(clear._sampleAt(clear._x.invert(px)).z);
+    if (curve >= top && curve <= top + height) { covered++; break; }
+  }
+}
+check('clear: the label never covers the curve', covered === 0);
+check('clear: it stays inside the panel', outside === 0);
+check('clear: it follows the relief rather than a fixed line', tops.size > 5);
+const items = [...clear.element.querySelectorAll('.oep-focus-item')].map((item) => item.textContent);
+check('clear: one item per text of tooltipFormat', items.length === 2 && items[1] === '600 m');
+
+const flat = openProfile();
+check('a slope that rounds to zero carries no minus sign',
+  flat.options.tooltipItems.length === 2 && (flat.options.tooltipItems = ['slope'], flat._tooltipTexts({ x: 0, z: 0, slope: -0.02 })[0] === '+0.0 %'));
+
+const french = new Profile({ dem: null, width: 600, height: 200, lang: 'fr', tooltipItems: ['distance', 'slope'] });
+check('figures take the decimal separator of the language',
+  french._tooltipTexts({ x: 5500, z: 0, slope: 1.25 }).join() === '5,50 km,+1,3 %'
+  && openProfile()._tooltipTexts({ x: 5500, z: 0 })[0] === '5.50 km');
+
 console.log(ok ? '\n>>> ALL FOCUS LABEL TESTS PASS' : '\n>>> FAILURES');
 process.exit(ok ? 0 : 1);

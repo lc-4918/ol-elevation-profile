@@ -22,7 +22,7 @@ profile.setOptions({ smoothing: 60 }) // average over ±30 m
 
 ## Geometry types
 
-`LineString` and `MultiLineString` are profiled as they come. A `Polygon` or `MultiPolygon` is profiled along its **outer ring**; holes are not part of the outline itself, so they are ignored. The ring being closed, the profile returns to its starting point, so D+ and D- come out **equal by construction**. On a loop, that is exactly what one climbs going round it. Distance is the perimeter, and everything else behaves as on a line: min/max, slope colouring, A/B crop, terrain-model fill.
+`LineString` and `MultiLineString` are profiled as they come. Nothing joins two pieces of a `MultiLineString`: the gap counts neither in the distance nor in D+ and D-, and the cursor steps from one piece to the next. The pieces are read in the order given. A `Polygon` or `MultiPolygon` is profiled along its **outer ring**; holes are not part of the outline itself, so they are ignored. The ring being closed, the profile returns to its starting point, so D+ and D- come out **equal by construction**. On a loop, that is exactly what one climbs going round it. Distance is the perimeter, and everything else behaves as on a line: min/max, slope colouring, A/B crop, terrain-model fill.
 
 Polygons are selectable on the map like lines. Hovering snaps the marker to the **outline**, not to the surface: a polygon's own `getClosestPoint` answers for its interior, where the cursor is its own closest point.
 

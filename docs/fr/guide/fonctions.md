@@ -22,7 +22,7 @@ profile.setOptions({ smoothing: 60 }) // moyenne sur ±30 m
 
 ## Types de géométrie
 
-`LineString` et `MultiLineString` sont parcourus tels quels. Un `Polygon` ou un `MultiPolygon` est parcouru le long de son **anneau extérieur** ; les trous ne font pas partie du contour lui-même, ils sont donc ignorés. L'anneau étant fermé, le profil revient à son point de départ, si bien que le D+ et le D- sortent **égaux par construction**. Sur une boucle, c'est précisément ce qu'on grimpe en en faisant le tour. La distance est le périmètre, et tout le reste se comporte comme sur une ligne : min/max, coloration par pente, recadrage A/B, remplissage depuis un MNT.
+`LineString` et `MultiLineString` sont parcourus tels quels. Rien ne relie deux morceaux d'un `MultiLineString` : le vide ne compte ni dans la distance ni dans le D+ et le D-, et le curseur passe d'un morceau au suivant. Les morceaux sont lus dans l'ordre donné. Un `Polygon` ou un `MultiPolygon` est parcouru le long de son **anneau extérieur** ; les trous ne font pas partie du contour lui-même, ils sont donc ignorés. L'anneau étant fermé, le profil revient à son point de départ, si bien que le D+ et le D- sortent **égaux par construction**. Sur une boucle, c'est précisément ce qu'on grimpe en en faisant le tour. La distance est le périmètre, et tout le reste se comporte comme sur une ligne : min/max, coloration par pente, recadrage A/B, remplissage depuis un MNT.
 
 Les polygones sont sélectionnables sur la carte comme les lignes. Le survol accroche le marqueur au **contour** et non à la surface : le `getClosestPoint` d'un polygone répond pour son intérieur, où le curseur est son propre point le plus proche.
 

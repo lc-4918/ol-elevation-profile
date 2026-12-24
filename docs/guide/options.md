@@ -74,7 +74,7 @@ Source-specific keys:
 
 A fill is **all or nothing**: one unresolved point abandons it, and the profile stays as it would have been without. The `demload` event reports the outcome, `{ ok, zoom, tiles }`, with `zoom: null` and `tiles: 0` for a source that is not tiled. See [Terrain model](/guide/features#terrain-model).
 
-`track` is the one source that does not sample a model at the track's own points, and it accepts two shapes of answer, which do not mean the same thing. `[[lon, lat, z], …]` carries **its own geometry** and replaces the feature's, so a profile decimated at ingestion is accepted as it is; time data on the feature is then dropped, since its timestamps no longer line up with anything. A plain `[z, …]` keeps the old meaning: one value per point of the geometry, and the length must match exactly. Either way the feature on the map is never modified.
+`track` is the one source that does not sample a model at the track's own points, and it accepts two shapes of answer, which do not mean the same thing. `[[lon, lat, z], …]` carries **its own geometry** and replaces the feature's (a list of such lists, `[[[lon, lat, z], …], …]`, is a track in several pieces, which nothing joins), so a profile decimated at ingestion is accepted as it is; time data on the feature is then dropped, since its timestamps no longer line up with anything. A plain `[z, …]` keeps the old meaning: one value per point of the geometry, and the length must match exactly. Either way the feature on the map is never modified.
 
 **`smoothing`**: elevation smoothing. Each point's elevation is replaced by the average of the elevations found within **half the window on either side, along the track**. The value is a distance in **metres of track**, not a number of points: `smoothing: 100` averages over 100 m whether the recording holds a point every second or every ten metres. Default: `0` (raw elevations).
 
@@ -185,6 +185,10 @@ A **back** button appears from the second level and undoes one crop; **show all*
 
 **`tooltipItems`**: what the hover tooltip shows, any of `'distance'`, `'elevation'`, `'slope'`, `'time'` (elapsed time at the cursor, if the track has time data). Default: `['distance','elevation']`.
 
+**`tooltipFormat`**: writes the tooltip texts itself, in place of `tooltipItems`. A function `(point, units) => string[]`, one text per item, `point` being `{ x, z, slope, t }` (metres, metres, percent, seconds or `null`). Default: `null`.
+
+**`focusLabel`**: where the tooltip sits. `'point'` puts it at a fixed offset from the point. `'clear'` puts it just above the highest part of the curve it spans, or just below the lowest when there is no room above, so it never covers the curve. About 28 px of top margin (`margins.top`) guarantees there is always room. Default: `'point'`.
+
 **`headerItems`**: what the header line shows. String tokens: `'distance'`, `'ascent'`, `'descent'`, `'min'`, `'max'`, `'minmax'`, `'duration'` (total elapsed time). An entry can also be an object pulling a feature property: `{ property, label?, asLink?, linkText? }` (`asLink` renders a URL value as a link). Default: `['distance','ascent','descent','minmax']`.
 
 **`titleProperty`**: the feature property used as the title, or a **list** of them tried in order — the first one holding a value wins, an empty one being stepped over. A feature answering to none of them falls back on the `untitled` label, which is localised. Default: `'name'`.
@@ -195,6 +199,8 @@ A **back** button appears from the second level and undoes one crop; **show all*
 new OlElevationProfile({ titleProperty: ['parcours', 'name'], titleLink: 'fiche' })
 new OlElevationProfile({ titleLink: ['link', 'url'] })     // whichever the dataset uses
 ```
+
+**`titleLinkStyle`**: how that link shows. `'title'` makes the title clickable; `'icon'` leaves the title as plain text and puts an "i" button right after it, named by the `titleLink` label. Default: `'title'`.
 
 **`lang`**: language of the shipped labels: `'en'` (default), `'fr'`, `'es'`, `'it'`, `'de'`. An unknown code falls back to English rather than leaving keys empty. Each set is complete: a partial translation would put two languages in the same panel.
 
@@ -291,9 +297,12 @@ const profile = new OlElevationProfile({
 
   // Content
   tooltipItems: ['distance', 'elevation'],                  // + 'slope', 'time'
+  tooltipFormat: null,              // (point, units) => string[]
+  focusLabel: 'point',              // 'point' | 'clear': never covers the curve
   headerItems: ['distance', 'ascent', 'descent', 'minmax'], // + 'min','max','duration' or {property,...}
   titleProperty: 'name',            // or a list, tried in order
   titleLink: null,                  // a name, or a list: the first real URL wins
+  titleLinkStyle: 'title',          // 'title' | 'icon': an "i" button after the title
   lang: 'en',                       // 'en' | 'fr' | 'es' | 'it' | 'de'
   labels: {}                        // per-key overrides, applied on top of lang
 })

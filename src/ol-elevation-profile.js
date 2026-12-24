@@ -56,6 +56,7 @@ import * as d3 from 'd3';
       zoomStart: 'Set start (A)', zoomEnd: 'Set end (B)', zoomAll: 'Show all',
       zoomBack: 'Back one level',
       exportPng: 'Export as PNG',
+      titleLink: 'Open the track page',
       collapse: 'Collapse the profile', expand: 'Expand the profile',
       loading: 'Loading the elevation profile'
     },
@@ -69,6 +70,7 @@ import * as d3 from 'd3';
       zoomStart: 'Définir le début (A)', zoomEnd: 'Définir la fin (B)', zoomAll: 'Tout voir',
       zoomBack: 'Revenir au niveau précédent',
       exportPng: 'Exporter en PNG',
+      titleLink: 'Ouvrir la page de la trace',
       collapse: 'Réduire le profil', expand: 'Agrandir le profil',
       loading: 'Chargement du profil altimétrique'
     },
@@ -82,6 +84,7 @@ import * as d3 from 'd3';
       zoomStart: 'Definir el inicio (A)', zoomEnd: 'Definir el final (B)', zoomAll: 'Ver todo',
       zoomBack: 'Volver al nivel anterior',
       exportPng: 'Exportar como PNG',
+      titleLink: 'Abrir la página de la traza',
       collapse: 'Contraer el perfil', expand: 'Desplegar el perfil',
       loading: 'Cargando el perfil de elevación'
     },
@@ -95,6 +98,7 @@ import * as d3 from 'd3';
       zoomStart: 'Imposta l’inizio (A)', zoomEnd: 'Imposta la fine (B)', zoomAll: 'Mostra tutto',
       zoomBack: 'Torna al livello precedente',
       exportPng: 'Esporta in PNG',
+      titleLink: 'Apri la pagina del tracciato',
       collapse: 'Comprimi il profilo', expand: 'Espandi il profilo',
       loading: 'Caricamento del profilo altimetrico'
     },
@@ -108,6 +112,7 @@ import * as d3 from 'd3';
       zoomStart: 'Anfang setzen (A)', zoomEnd: 'Ende setzen (B)', zoomAll: 'Alles zeigen',
       zoomBack: 'Eine Ebene zurück',
       exportPng: 'Als PNG exportieren',
+      titleLink: 'Seite der Strecke öffnen',
       collapse: 'Profil einklappen', expand: 'Profil ausklappen',
       loading: 'Höhenprofil wird geladen'
     }
@@ -158,9 +163,12 @@ import * as d3 from 'd3';
     ignoreStops: true,            // duration = moving time (stops excluded)
     stopSpeed: 0.5,               // stop threshold in m/s (~1.8 km/h)
     tooltipItems: ['distance', 'elevation'],
+    tooltipFormat: null,          // (point, units) => string[] : remplace les textes de tooltipItems
+    focusLabel: 'point',          // 'point' : à côté du point ; 'clear' : de même, sans jamais couvrir la courbe
     headerItems: ['distance', 'ascent', 'descent', 'minmax'],
     titleProperty: 'name',        // ou une liste, essayée dans l'ordre
     titleLink: null,              // ou un nom, ou une liste : la première vraie URL gagne
+    titleLinkStyle: 'title',      // 'title' : le titre est le lien ; 'icon' : un bouton « i » à sa droite
     lang: 'en',                   // 'en' | 'fr' | 'es' | 'it' | 'de' : jeu de libellés livré
     labels: {}                    // surcharges clé à clé, appliquées par-dessus la langue
   };
@@ -249,12 +257,28 @@ import * as d3 from 'd3';
     if (st && st.getStroke) { const s = st.getStroke(); if (s) return s.getColor(); }
     return null;
   }
-  const fmtDistance = (m, units) => {
-    if (units === 'imperial') { const mi = m / 1609.344; return mi < 0.2 ? `${Math.round(m * 3.28084)} ft` : `${mi.toFixed(mi < 10 ? 2 : 1)} mi`; }
-    return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
+  /** A number with a fixed count of decimals, the separator being that of the language. */
+  const decimals = (value, digits, lang) => {
+    const text = value.toFixed(digits);
+    return !lang || lang === 'en' ? text : text.replace('.', ',');
+  };
+  const fmtDistance = (m, units, lang) => {
+    if (units === 'imperial') { const mi = m / 1609.344; return mi < 0.2 ? `${Math.round(m * 3.28084)} ft` : `${decimals(mi, mi < 10 ? 2 : 1, lang)} mi`; }
+    return m < 1000 ? `${Math.round(m)} m` : `${decimals((m / 1000), m < 10000 ? 2 : 1, lang)} km`;
   };
   const fmtElevation = (z, units) => units === 'imperial' ? `${Math.round(z * 3.28084)} ft` : `${Math.round(z)} m`;
-  const fmtSlope = (p) => `${p >= 0 ? '+' : ''}${p.toFixed(1)} %`;
+  const fmtSlope = (p, lang) => {
+    const rounded = Math.round(p * 10) / 10 + 0;          // + 0 : jamais de « -0.0 % »
+    return `${rounded >= 0 ? '+' : ''}${decimals(rounded, 1, lang)} %`;
+  };
+  /** The samples of each piece: a track in several pieces is drawn piece by piece. */
+  const piecesOf = (samples) => {
+    const pieces = [];
+    samples.forEach((p) => { if (p.start || !pieces.length) pieces.push([]); pieces[pieces.length - 1].push(p); });
+    return pieces;
+  };
+  /** An SVG path generator applied to each piece, joined into a single path. */
+  const pathOf = (generator) => (samples) => piecesOf(samples).map(generator).join('');
   const distAxisLabel = (units) => units === 'imperial' ? 'mi' : 'km';
   const distAxisScale = (units) => units === 'imperial' ? 1609.344 : 1000;
 
@@ -292,6 +316,7 @@ import * as d3 from 'd3';
   const ICON_EXPAND = '<svg viewBox="0 0 24 24"><path d="M3 19l5-7 4 4 4-6 5 9z" fill="currentColor" opacity=".85"/></svg>';
   const ICON_A = '<svg viewBox="0 0 24 24"><path d="M7 5v14M11 12h8m0 0-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_B = '<svg viewBox="0 0 24 24"><path d="M17 5v14M13 12H5m0 0 3-3m-3 3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>';
   const ICON_PNG = '<svg viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4 12h10a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_ALL = '<svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -925,6 +950,13 @@ import * as d3 from 'd3';
    * @property {boolean} [ignoreStops=true] When computing time, ignore stopped segments (moving time).
    * @property {number} [stopSpeed=0.5] Speed threshold (m/s) below which a segment counts as a stop.
    * @property {Array<'distance'|'elevation'|'slope'|'time'>} [tooltipItems=['distance','elevation']] Tooltip content (`'time'` = elapsed time at the cursor, if the track has time data).
+   * @property {?((point: {x:number,z:number,slope:number,t:?number}, units: 'meters'|'imperial') => string[])} [tooltipFormat=null]
+   *   Writes the tooltip texts itself, one string per item, in place of `tooltipItems`. `x` and
+   *   `z` are in metres, `slope` in percent, `t` in seconds.
+   * @property {'point'|'clear'} [focusLabel='point'] Where the tooltip sits. `'point'`: at a fixed
+   *   offset from the point. `'clear'`: just above the highest part of the curve it spans, or
+   *   just below the lowest when there is no room above, so it never covers the curve. About
+   *   28 px of top margin (see `margins`) guarantees there is always room.
    * @property {Array<string|{property:string,label?:string,asLink?:boolean,linkText?:string}>} [headerItems] Header content (string tokens: distance, ascent, descent, min, max, minmax, `'duration'` = total elapsed time).
    * @property {('en'|'fr'|'es'|'it'|'de')} [lang='en'] Language of the shipped labels. An unknown
    *   code falls back to English rather than leaving keys empty.
@@ -938,6 +970,9 @@ import * as d3 from 'd3';
    *   URL wins, so a property carrying something else is stepped over rather than rendered
    *   as a broken link. `null`, the default, never links the title: a dataset is not asked
    *   to explain that its `url` column is not the one meant for the reader.
+   * @property {'title'|'icon'} [titleLinkStyle='title'] How that link shows: the title itself,
+   *   or an "i" button right after it, the title staying plain text. The button is named by
+   *   the `titleLink` label.
    * @property {number} [maxPoints=2000] Decimation for render/interaction (stats use full data).
    * @property {?import('ol/proj/Projection').default|string} [dataProjection=null] Projection of the feature coordinates.
    * @property {?(boolean|string|Function|Object)} [dem='terrarium'] Fill missing elevations
@@ -950,8 +985,8 @@ import * as d3 from 'd3';
    *   `{track:{url,coords,parse,fetchOptions}}` = a profile the application computed
    *   beforehand and serves per track, `url` being a `{property}` template read off the
    *   feature (or a function). Unlike every other source it answers with the whole track:
-   *   `[[lon,lat,z],…]` replaces the geometry, so a decimated profile is accepted, while a
-   *   plain `[z,…]` still lines up with the geometry's own points;
+   *   `[[lon,lat,z],…]` replaces the geometry, so a decimated profile is accepted, a list of
+   *   such lists is a track in several pieces, while a plain `[z,…]` still lines up with the geometry's own points;
    *   a function or `{sample}` `(lonlats, ctx) => number[]|Promise<number[]>` to source them
    *   yourself; `null` disables the whole thing.
    *   Decoding: `encoding` is `'terrarium'`, `'mapbox'`, or a function `(r,g,b,a) => metres`.
@@ -1039,7 +1074,10 @@ import * as d3 from 'd3';
       header.className = 'oep-header';
       this._titleEl = document.createElement('span'); this._titleEl.className = 'oep-title'; this._titleEl.textContent = o.labels.empty;
       this._statsEl = document.createElement('span'); this._statsEl.className = 'oep-stats';
+      this._infoEl = document.createElement('a'); this._infoEl.className = 'oep-info'; this._infoEl.innerHTML = ICON_INFO;
+      this._infoEl.target = '_blank'; this._infoEl.rel = 'noopener'; this._infoEl.hidden = true;
       header.appendChild(this._titleEl);
+      header.appendChild(this._infoEl);
       header.appendChild(this._statsEl);
 
       // barre d'outils zoom (A / B / Tout voir)
@@ -1064,6 +1102,7 @@ import * as d3 from 'd3';
       header.appendChild(btn);
       this._toggleBtn = btn;
       this._applyToggleLabel();
+      this._infoEl.title = o.labels.titleLink; this._infoEl.setAttribute('aria-label', o.labels.titleLink);
 
       this._legendEl = document.createElement('div'); this._legendEl.className = 'oep-legend'; this._legendEl.style.display = 'none';
       this._body = document.createElement('div'); this._body.className = 'oep-body';
@@ -1087,6 +1126,7 @@ import * as d3 from 'd3';
       const set = (b, t) => { if (b && t) { b.title = t; b.setAttribute('aria-label', t); } };
       set(this._btnA, l.zoomStart); set(this._btnB, l.zoomEnd);
       set(this._btnBack, l.zoomBack); set(this._btnAll, l.zoomAll); set(this._btnPng, l.exportPng);
+      set(this._infoEl, l.titleLink);
       this._applyToggleLabel();
       if (this._titleEl && !this._feature) this._titleEl.textContent = l.empty;
     }
@@ -1420,16 +1460,25 @@ import * as d3 from 'd3';
       // altitude absente passerait pour une altitude au niveau de la mer. Même règle que
       // `_demDone`, pour la même raison.
       const fini = (v) => v != null && isFinite(v);
+      // Une liste de listes : une trace en plusieurs morceaux, que rien ne relie.
+      const morceaux = Array.isArray(data[0]) && Array.isArray(data[0][0]) ? data : [data];
       const lignes = [];
-      for (const c of data) {
-        if (!c || c.length < 3 || !fini(c[0]) || !fini(c[1]) || !fini(c[2])) return rate();
-        const xy = transform([c[0], c[1]], 'EPSG:4326', dataProj);
-        lignes.push([xy[0], xy[1], c[2]]);
+      let total = 0;
+      for (const morceau of morceaux) {
+        if (!Array.isArray(morceau)) return rate();
+        const ligne = [];
+        for (const c of morceau) {
+          if (!c || c.length < 3 || !fini(c[0]) || !fini(c[1]) || !fini(c[2])) return rate();
+          const xy = transform([c[0], c[1]], 'EPSG:4326', dataProj);
+          ligne.push([xy[0], xy[1], c[2]]);
+        }
+        total += ligne.length;
+        if (ligne.length) lignes.push(ligne);
       }
-      if (lignes.length < 2) return rate();
+      if (total < 2) return rate();
 
       this._demLoading = false;
-      this._trackLines = [lignes]; this._linesFor = feature;
+      this._trackLines = lignes; this._linesFor = feature;
       this._demZ = null; this._demFor = null;
       this._compute();
       this._updateZoomButtons();
@@ -1487,11 +1536,16 @@ import * as d3 from 'd3';
       const stopSpeed = (o.stopSpeed != null ? o.stopSpeed : 0.5);   // m/s
       const pts = [];
       let cum = 0, prev = null, i = -1, tAcc = 0, prevMs = null;
-      for (const seg of lines) for (const c of seg) {
+      // ENTRE DEUX MORCEAUX, IL N'Y A PAS DE TRACE. La distance qui les sépare n'est pas
+      // parcourue : la compter allongeait la trace, et posait le curseur sur la ligne
+      // droite qui les relie, à côté du tracé. Le morceau suivant reprend donc à la même
+      // abscisse, et son premier point porte `start`.
+      for (const seg of lines) for (let k = 0; k < seg.length; k++) {
+        const c = seg[k], start = k === 0 && pts.length > 0;
         i++;
         const ll = toLonLat(c, dataProj);
         let dseg = 0;
-        if (prev) { dseg = getDistance(prev, ll); cum += dseg; }
+        if (prev && !start) { dseg = getDistance(prev, ll); cum += dseg; }
         let t = null;
         if (times && times[i] != null) {
           const ms = times[i];
@@ -1503,9 +1557,9 @@ import * as d3 from 'd3';
         }
         prev = ll;
         const z = (c.length > 2 && isFinite(c[2])) ? c[2] : (demZ ? demZ[i] : 0);
-        pts.push({ x: cum, z, coord: c, t });
+        pts.push({ x: cum, z, coord: c, t, start });
       }
-      if (o.smoothing > 0) this._smooth(pts, o.smoothing);
+      if (o.smoothing > 0) piecesOf(pts).forEach((piece) => this._smooth(piece, o.smoothing));
 
       const samples = this._decimate(pts, o.maxPoints);
       this._addSlope(samples);
@@ -1719,7 +1773,7 @@ import * as d3 from 'd3';
       let ascent = 0, descent = 0, zmin = Infinity, zmax = -Infinity, maxAbs = 0;
       for (let k = 0; k < samples.length; k++) {
         const z = samples[k].z; if (z < zmin) zmin = z; if (z > zmax) zmax = z;
-        if (k > 0) { const dz = z - samples[k - 1].z; if (dz > 0) ascent += dz; else descent -= dz; }
+        if (k > 0 && !samples[k].start) { const dz = z - samples[k - 1].z; if (dz > 0) ascent += dz; else descent -= dz; }
         const s = Math.abs(samples[k].slope || 0); if (s > maxAbs) maxAbs = s;
       }
       const distance = samples.length ? samples[samples.length - 1].x - samples[0].x : 0;
@@ -1742,17 +1796,20 @@ import * as d3 from 'd3';
       }
     }
     _decimate(pts, maxPoints) {
-      const copy = (p) => ({ x: p.x, z: p.z, coord: p.coord, t: p.t });
+      const copy = (p) => ({ x: p.x, z: p.z, coord: p.coord, t: p.t, start: p.start });
       if (!maxPoints || pts.length <= maxPoints) return pts.map(copy);
-      const step = pts.length / maxPoints, out = [];
-      for (let i = 0; i < maxPoints; i++) out.push(copy(pts[Math.floor(i * step)]));
-      out.push(copy(pts[pts.length - 1])); return out;
+      const step = pts.length / maxPoints, keep = new Set([pts.length - 1]);
+      for (let i = 0; i < maxPoints; i++) keep.add(Math.floor(i * step));
+      // Les deux bouts de chaque morceau restent : sans eux il raccourcirait.
+      pts.forEach((p, i) => { if (p.start) { keep.add(i - 1); keep.add(i); } });
+      return [...keep].sort((a, b) => a - b).map((i) => copy(pts[i]));
     }
     _addSlope(samples) {
       for (let j = 1; j < samples.length; j++) {
         const ddx = samples[j].x - samples[j - 1].x;
         samples[j].slope = ddx > 0 ? ((samples[j].z - samples[j - 1].z) / ddx) * 100 : 0;
       }
+      for (let j = samples.length - 2; j > 0; j--) if (samples[j].start && !samples[j + 1].start) samples[j].slope = samples[j + 1].slope;
       if (samples.length) samples[0].slope = samples.length > 1 ? samples[1].slope : 0;
     }
 
@@ -1876,7 +1933,10 @@ import * as d3 from 'd3';
       if (!f) return;
       const name = this._pickProperty(f, o.titleProperty) || o.labels.untitled;
       const linkUrl = this._pickProperty(f, o.titleLink, isUrl);
-      if (isUrl(linkUrl)) this._titleEl.innerHTML = `<a href="${esc(linkUrl)}" target="_blank" rel="noopener">${esc(name)}</a>`;
+      const asIcon = o.titleLinkStyle === 'icon';
+      this._infoEl.hidden = !(asIcon && linkUrl);
+      if (asIcon && linkUrl) this._infoEl.setAttribute('href', linkUrl); else this._infoEl.removeAttribute('href');
+      if (linkUrl && !asIcon) this._titleEl.innerHTML = `<a href="${esc(linkUrl)}" target="_blank" rel="noopener">${esc(name)}</a>`;
       else this._titleEl.textContent = name;
       this._titleEl.setAttribute('title', name);
     }
@@ -1898,7 +1958,7 @@ import * as d3 from 'd3';
           // Sans altitude, il reste ce que la géométrie sait dire : la longueur, la durée.
           // Le dénivelé et les altitudes extrêmes, eux, vaudraient zéro - on les tait.
           if (sansAltimetrie && (it === 'ascent' || it === 'descent' || it === 'min' || it === 'max' || it === 'minmax')) return;
-          if (it === 'distance') { if (!(s && s.distance > 0)) return; html.push(`<b>${fmtDistance(s.distance, o.units)}</b>`); text.push(fmtDistance(s.distance, o.units)); }
+          if (it === 'distance') { if (!(s && s.distance > 0)) return; html.push(`<b>${fmtDistance(s.distance, o.units, o.lang)}</b>`); text.push(fmtDistance(s.distance, o.units, o.lang)); }
           else if (it === 'ascent') { html.push(`<span class="oep-up">${o.labels.ascent} ${fmtElevation(s.ascent, o.units)}</span>`); text.push(`${o.labels.ascent} ${fmtElevation(s.ascent, o.units)}`); }
           else if (it === 'descent') { html.push(`<span class="oep-down">${o.labels.descent} ${fmtElevation(s.descent, o.units)}</span>`); text.push(`${o.labels.descent} ${fmtElevation(s.descent, o.units)}`); }
           else if (it === 'min') { html.push(fmtElevation(s.min, o.units)); text.push(fmtElevation(s.min, o.units)); }
@@ -1999,7 +2059,7 @@ import * as d3 from 'd3';
       const g = svg.append('g').attr('transform', `translate(${ml},${mt})`);
 
       const x = d3.scaleLinear().domain([0, s.distance]).range([0, innerW]);
-      this._x = x; this._y = y; this._dims = { innerW, innerH };
+      this._x = x; this._y = y; this._dims = { innerW, innerH, mt };
 
       if (o.grid) g.append('g').attr('class', 'oep-grid').call(axeY(d3.axisLeft(y)).tickSize(-innerW).tickFormat(''));
 
@@ -2013,7 +2073,7 @@ import * as d3 from 'd3';
         while (i < data.length) {
           const cls = this._classIndex(data[i].slope, sc);
           let j = i; while (j + 1 < data.length && this._classIndex(data[j + 1].slope, sc) === cls) j++;
-          g.append('path').datum(data.slice(i - 1, j + 1)).attr('class', 'oep-area-slope').attr('fill', sc.colorByIndex(cls)).attr('d', areaGen);
+          g.append('path').datum(data.slice(i - 1, j + 1)).attr('class', 'oep-area-slope').attr('fill', sc.colorByIndex(cls)).attr('d', pathOf(areaGen));
           if (i > 1) seps.push(data[i - 1]);   // a class change is a boundary
           i = j + 1;
         }
@@ -2021,12 +2081,12 @@ import * as d3 from 'd3';
           g.append('line').attr('class', 'oep-slope-sep').attr('x1', x(d.x)).attr('x2', x(d.x)).attr('y1', y(d.z)).attr('y2', innerH);
         });
       } else {
-        g.append('path').datum(data).attr('class', 'oep-area').attr('d', areaGen);
+        g.append('path').datum(data).attr('class', 'oep-area').attr('d', pathOf(areaGen));
       }
-      g.append('path').datum(data).attr('class', 'oep-line').attr('d', d3.line().x((d) => x(d.x)).y((d) => y(d.z)));
+      g.append('path').datum(data).attr('class', 'oep-line').attr('d', pathOf(d3.line().x((d) => x(d.x)).y((d) => y(d.z))));
 
       g.append('g').attr('class', 'oep-axis oep-axis-x').attr('transform', `translate(0,${innerH})`)
-        .call(d3.axisBottom(x).ticks(xTicks).tickFormat((d) => (d / dscale).toFixed(d / dscale < 10 ? 1 : 0)));
+        .call(d3.axisBottom(x).ticks(xTicks).tickFormat((d) => decimals(d / dscale, d / dscale < 10 ? 1 : 0, o.lang)));
       g.append('text').attr('class', 'oep-axis-label').attr('x', innerW).attr('y', innerH + mb - 4).attr('text-anchor', 'end').text(distAxisLabel(o.units));
       g.append('g').attr('class', 'oep-axis oep-axis-y').call(axeY(d3.axisLeft(y)).tickFormat((d) => o.units === 'imperial' ? Math.round(d * 3.28084) : d));
 
@@ -2242,7 +2302,7 @@ import * as d3 from 'd3';
       if (raw.length < 2) { this._crops.pop(); return this._applyCrops(); }
       const off = raw[0].x, tOff = raw[0].t != null ? raw[0].t : 0;
       this._off = off;
-      this._samples = raw.map((p) => ({ x: p.x - off, z: p.z, coord: p.coord, slope: p.slope, t: (p.t != null ? p.t - tOff : null) }));
+      this._samples = raw.map((p, k) => ({ start: k > 0 && p.start, x: p.x - off, z: p.z, coord: p.coord, slope: p.slope, t: (p.t != null ? p.t - tOff : null) }));
       this._stats = this._statsOf(this._samples, false);
       return raw.map((p) => p.coord);
     }
@@ -2252,7 +2312,12 @@ import * as d3 from 'd3';
       const map = this.getMap(); if (!map) return null;
       let ext = null;
       if (coords && coords.length) ext = boundingExtent(coords);
-      else if (this._feature) ext = this._feature.getGeometry().getExtent();
+      else if (this._feature) {
+        // Une entité sans géométrie (tuile vectorielle, profil précalculé) se cadre sur son profil.
+        const geom = this._feature.getGeometry && this._feature.getGeometry();
+        if (geom) ext = geom.getExtent();
+        else if (this._fullSamples && this._fullSamples.length) ext = boundingExtent(this._fullSamples.map((p) => p.coord));
+      }
       if (!ext) return null;
       const view = map.getView();
       let res = null;
@@ -2335,6 +2400,7 @@ import * as d3 from 'd3';
       if (data.length === 1) return { x: data[0].x, coord: data[0].coord.slice(0, 2) };
       let best = null, bd = Infinity;
       for (let i = 1; i < data.length; i++) {
+        if (data[i].start) continue;                       // le vide entre deux morceaux
         const a = data[i - 1].coord, b = data[i].coord;
         const abx = b[0] - a[0], aby = b[1] - a[1], len2 = abx * abx + aby * aby;
         // Segment dégénéré (deux points confondus) : le projeté est le point lui-même.
@@ -2348,24 +2414,26 @@ import * as d3 from 'd3';
     }
 
     // ---------- focus -------------------------------------------------
-    _tooltipText(d) {
+    _tooltipTexts(d) {
       const o = this.options, parts = [];
+      if (o.tooltipFormat) return o.tooltipFormat({ x: d.x, z: d.z, slope: d.slope || 0, t: d.t != null ? d.t : null }, o.units);
       o.tooltipItems.forEach((it) => {
-        if (it === 'distance') parts.push(fmtDistance(d.x, o.units));
+        if (it === 'distance') parts.push(fmtDistance(d.x, o.units, o.lang));
         else if (it === 'elevation') parts.push(fmtElevation(d.z, o.units));
-        else if (it === 'slope') parts.push(fmtSlope(d.slope || 0));
+        else if (it === 'slope') parts.push(fmtSlope(d.slope || 0, o.lang));
         else if (it === 'time') { if (d.t != null) parts.push(this._fmtDuration(d.t)); }
       });
-      return parts.join(' · ');
+      return parts;
     }
     _setFocus(d) {
       if (!this._focus) return;
-      const x = this._x, y = this._y;
+      const x = this._x, y = this._y, texts = this._tooltipTexts(d);
       this._focus.style('display', null);
-      this._focus.select('.oep-focus-line').attr('x1', x(d.x)).attr('x2', x(d.x));
       this._focus.select('.oep-focus-dot').attr('cx', x(d.x)).attr('cy', y(d.z));
+      if (this.options.focusLabel === 'clear') { this._setClearLabel(d, texts); return; }
+      this._focus.select('.oep-focus-line').attr('x1', x(d.x)).attr('x2', x(d.x)).attr('y1', 0);
       let yLbl = y(d.z) - 16; if (yLbl < 12) yLbl = y(d.z) + 22;
-      const t = this._focus.select('.oep-focus-txt').attr('x', x(d.x)).attr('y', yLbl).text(this._tooltipText(d));
+      const t = this._focus.select('.oep-focus-txt').attr('x', x(d.x)).attr('y', yLbl).text(texts.join(' · '));
       // L'ancrage d'abord, la boîte ensuite : elle se déplace avec lui, seule sa largeur n'en dépend pas.
       const halfWidth = t.node().getBBox().width / 2;
       if (x(d.x) + halfWidth > this._dims.innerW) t.attr('text-anchor', 'end');
@@ -2373,6 +2441,38 @@ import * as d3 from 'd3';
       else t.attr('text-anchor', 'middle');
       const bb = t.node().getBBox();
       this._focus.select('.oep-focus-bg').attr('x', bb.x - 4).attr('y', bb.y - 2).attr('width', bb.width + 8).attr('height', bb.height + 4);
+    }
+    /**
+     * L'étiquette près du point, sans jamais couvrir la courbe.
+     *
+     * Large d'une centaine de pixels, elle surplombe un bout de courbe et non le seul point :
+     * sur une pente, un décalage fixe la posait sur la montée voisine. On lit donc le plus
+     * haut et le plus bas de la courbe sur toute sa largeur.
+     *
+     * @private
+     */
+    _setClearLabel(d, texts) {
+      const GAP_CURVE = 8, GAP_BETWEEN = 8, PAD_X = 6, PAD_Y = 2;
+      const px = this._x(d.x);
+      const t = this._focus.select('.oep-focus-txt').attr('text-anchor', 'start').attr('x', 0).attr('y', 0);
+      t.selectAll('tspan').data(texts).join('tspan')
+        .attr('class', (_, i) => i === 0 ? 'oep-focus-item oep-focus-first' : 'oep-focus-item')
+        .attr('dx', (_, i) => i === 0 ? null : GAP_BETWEEN).text((text) => text);
+      const bb = t.node().getBBox(), width = bb.width + 2 * PAD_X, height = bb.height + 2 * PAD_Y;
+      const left = Math.max(0, Math.min(this._dims.innerW - width, px - width / 2));
+      const [highest, lowest] = this._curveSpan(left, left + width);
+      const above = highest - GAP_CURVE - height, below = lowest + GAP_CURVE;
+      const top = above >= -this._dims.mt || below + height > this._dims.innerH ? above : below;
+      t.attr('x', left + PAD_X).attr('y', top + PAD_Y - bb.y);
+      this._focus.select('.oep-focus-bg').attr('x', left).attr('y', top).attr('width', width).attr('height', height);
+      this._focus.select('.oep-focus-line').attr('x1', px).attr('x2', px).attr('y1', Math.min(0, top + height));
+    }
+    /** Le plus haut et le plus bas de la courbe, en pixels, entre deux abscisses du graphe. @private */
+    _curveSpan(left, right) {
+      const x = this._x, from = x.invert(left), to = x.invert(right);
+      const heights = this._samples.filter((p) => p.x >= from && p.x <= to).map((p) => this._y(p.z));
+      [from, to].forEach((edge) => { const p = this._sampleAt(edge); if (p) heights.push(this._y(p.z)); });
+      return [Math.min(...heights), Math.max(...heights)];
     }
     /**
      * Point du profil à une abscisse quelconque, interpolé entre les deux échantillons qui
@@ -2416,6 +2516,7 @@ import * as d3 from 'd3';
       this._body.innerHTML = '';
       this._legendEl.innerHTML = ''; this._legendEl.style.display = 'none';
       this._titleEl.textContent = this.options.labels.empty; this._titleEl.removeAttribute('title');
+      this._infoEl.hidden = true; this._infoEl.removeAttribute('href');
       this._statsEl.innerHTML = ''; this._statsEl.removeAttribute('title');
       this._crops = []; this._off = 0; this._demLoading = false; this._updateZoomButtons();
       this._clearFocus();
