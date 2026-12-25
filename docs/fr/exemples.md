@@ -55,6 +55,7 @@ const profile = new OlElevationProfile({
   hideOnMapClick: true,
   showWithoutElevation: true,       // aucun Z par aucune voie : panneau + message
   followMap: true,
+  keepFocus: false,                 // true : le point reste où le pointeur l'a laissé
   marker: true,
   collapsable: true,
   collapsed: false,
@@ -66,9 +67,12 @@ const profile = new OlElevationProfile({
 
   // Contenu
   tooltipItems: ['distance', 'elevation'],                  // + 'slope', 'time'
+  tooltipFormat: null,              // (point, units) => string[]
+  focusLabel: 'point',              // 'point' | 'clear' : ne couvre jamais la courbe
   headerItems: ['distance', 'ascent', 'descent', 'minmax'], // + 'min','max','duration' ou {property,...}
   titleProperty: 'name',            // ou une liste, essayée dans l'ordre
   titleLink: null,                  // un nom, ou une liste : la première vraie URL gagne
+  titleLinkStyle: 'title',          // 'title' | 'icon' : un bouton « i » après le titre
   lang: 'en',                       // 'en' | 'fr' | 'es' | 'it' | 'de'
   labels: {}                        // surcharges clé à clé, par-dessus lang
 })
@@ -95,6 +99,38 @@ new OlElevationProfile({
 
 ```js
 new OlElevationProfile({ color: 'auto', trackLayer: vectorLayer })
+```
+
+## Poser le point là où l'on a cliqué
+
+```js
+const profile = new OlElevationProfile({ keepFocus: true })
+map.addControl(profile)
+
+// La sélection au clic du contrôle passe d'abord : le tracé cliqué est déjà le sien.
+map.on('click', (e) => {
+  if (map.hasFeatureAtPixel(e.pixel)) profile.focusAt(e.coordinate)
+})
+```
+
+Le point paraît sur la carte et sur le graphe. Si le profil charge encore, il attend. Avec `keepFocus`, il reste ensuite là où le pointeur a quitté le graphe ; sans lui, il revient à l'endroit cliqué.
+
+## Une infobulle à soi, qui ne couvre jamais la courbe
+
+```js
+new OlElevationProfile({
+  focusLabel: 'clear',
+  margins: { top: 34 },               // la place de l'infobulle au-dessus d'un sommet
+  tooltipFormat: ({ x, z, slope }) => [
+    `${(x / 1000).toFixed(2)} km`, `${Math.round(z)} m`, `${slope.toFixed(1)} %`
+  ]
+})
+```
+
+## Un bouton « i » plutôt qu'un titre cliquable
+
+```js
+new OlElevationProfile({ titleLink: 'url', titleLinkStyle: 'icon' })
 ```
 
 ## Recadrage A/B

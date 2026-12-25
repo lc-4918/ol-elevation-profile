@@ -153,6 +153,7 @@ import * as d3 from 'd3';
     collapsable: true,
     collapsed: false,
     followMap: true,
+    keepFocus: false,             // le point courant reste où le pointeur a quitté le graphe
     marker: true,
     hideOnMapClick: true,
     responsive: true,             // adapts width/placement, mobile included
@@ -939,6 +940,8 @@ import * as d3 from 'd3';
    * @property {boolean} [collapsable=true] Show the collapse/expand button.
    * @property {boolean} [collapsed=false] Initial collapsed state.
    * @property {boolean} [followMap=true] Hovering the map moves the chart indicator.
+   * @property {boolean} [keepFocus=false] Leaving the chart leaves the current point where it
+   *   was, on the chart and on the map, instead of hiding it.
    * @property {boolean} [marker=true] Show the position marker on the map.
    * @property {boolean} [responsive=true] Adapt width/placement; mobile included.
    * @property {number} [mobileBreakpoint=640] Below this width: mobile mode (100% width, top/bottom only).
@@ -1267,7 +1270,7 @@ import * as d3 from 'd3';
         if (!this.options.followMap || !this._feature || this._collapsed) return;
         const cp = this._closestOnProfile(evt.coordinate); if (!cp) return;
         const px = map.getPixelFromCoordinate(cp); if (!px) return;
-        if (Math.hypot(px[0] - evt.pixel[0], px[1] - evt.pixel[1]) < 14) this._focusByCoord(cp); else this._clearFocus();
+        if (Math.hypot(px[0] - evt.pixel[0], px[1] - evt.pixel[1]) < 14) this._focusByCoord(cp); else this._restoreFocus();
       }));
       // leave the A/B crop when the map is zoomed out
       this._mapKeys.push(map.on('moveend', () => {
@@ -1287,6 +1290,7 @@ import * as d3 from 'd3';
      */
     setFeature(feature) {
       this._feature = feature || null;
+      this._pinCoord = null; this._pinX = null; this._clearFocus();
       this._crops = []; this._off = 0; this._zoomA = null; this._zoomB = null; this._armed = null;
       if (!feature) { this._fullSamples = this._samples = null; this._demZ = this._demFor = null; this._trackLines = this._linesFor = null; this._clear(); return this; }
       this.element.style.display = '';
@@ -1296,6 +1300,19 @@ import * as d3 from 'd3';
       this._fillFromDem(feature);
       this._updateZoomButtons();
       if (this._collapsed) this._renderTitle(); else this._render();
+      return this;
+    }
+    /**
+     * Put the current point where the track passes closest to a map coordinate - typically the
+     * one the user clicked - on the chart and on the map. It stays there until the pointer
+     * moves it, and comes back once the pointer leaves the chart. Called right after
+     * `setFeature`, it waits for the elevations if they are still loading.
+     * @param {?import('ol/coordinate').Coordinate} coordinate In the map projection; `null` removes the point.
+     * @returns {this}
+     */
+    focusAt(coordinate) {
+      this._pinCoord = coordinate || null; this._pinX = null;
+      this._restoreFocus();
       return this;
     }
     /** Hide the profile and clear the current feature. @returns {this} */
@@ -2110,10 +2127,12 @@ import * as d3 from 'd3';
       const overlay = svg.append('rect').attr('class', 'oep-overlay').attr('x', ml).attr('y', mt).attr('width', innerW).attr('height', innerH);
       overlay.on('mousemove', (event) => {
         const d = this._sampleAt(pick(event)); if (!d) return;
+        if (this.options.keepFocus) { this._pinCoord = null; this._pinX = this._off + d.x; }
         this._setFocus(d); if (this._marker) this._marker.setPosition(d.coord);
-      }).on('mouseout', () => this._clearFocus());
+      }).on('mouseout', () => this._restoreFocus());
       overlay.on('click', (event) => this._placeBound(pick(event)));
       if (this._armed) overlay.style('cursor', 'col-resize');
+      this._restoreFocus();
       this._adjustAttribution();
     }
 
@@ -2510,6 +2529,29 @@ import * as d3 from 'd3';
       const hit = this._projectOn(this._samples, coord); if (!hit) return;
       const d = this._sampleAt(hit.x); if (!d) return;
       this._setFocus(d); if (this._marker) this._marker.setPosition(d.coord);
+    }
+    /**
+     * Remet le point courant à sa place, ou l'efface s'il n'y en a pas.
+     *
+     * Sa place se garde en abscisse de la trace ENTIÈRE : elle survit ainsi à un redessin et
+     * à un recadrage. Hors de la portion affichée, il ne se montre pas : le rabattre sur le
+     * bord le dirait là où il n'est pas.
+     *
+     * @private
+     */
+    _restoreFocus() {
+      // Le profil arrive : le point posé avant lui attend.
+      if (!this._feature || this._demLoading) return;
+      if (this._pinCoord) {
+        const hit = this._projectOn(this._fullSamples, this._pinCoord);
+        if (!hit) return;
+        this._pinX = hit.x; this._pinCoord = null;
+      }
+      const x = this._pinX == null ? NaN : this._pinX - this._off;
+      if (!this._samples || !this._samples.length || !(x >= 0 && x <= this._stats.distance)) { this._clearFocus(); return; }
+      const d = this._sampleAt(x);
+      if (!this._collapsed) this._setFocus(d);
+      if (this._marker) this._marker.setPosition(d.coord);
     }
     _clearFocus() { if (this._focus) this._focus.style('display', 'none'); if (this._marker) this._marker.setPosition(undefined); }
     _clear() {

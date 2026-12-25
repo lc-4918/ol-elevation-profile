@@ -161,6 +161,8 @@ new OlElevationProfile({ dem: null, showWithoutElevation: false })  // muet plut
 
 **`followMap`** : déplacer le pointeur sur la carte déplace l'indicateur sur le graphe. Défaut : `true`.
 
+**`keepFocus`** : le pointeur sorti du graphe, le point courant reste où il était, sur le graphe et sur la carte, au lieu de disparaître. Défaut : `false`.
+
 **`marker`** : affiche l'indicateur de position (rond) sur la carte au fil du graphe. Défaut : `true`.
 
 **`collapsable`** : affiche le bouton réduire/agrandir ; réduit, le contrôle se limite au titre + bouton. Défaut : `true`.
@@ -286,6 +288,7 @@ const profile = new OlElevationProfile({
   hideOnMapClick: true,
   showWithoutElevation: true,        // aucun Z par aucune voie : panneau + message, ou masqué
   followMap: true,
+  keepFocus: false,
   marker: true,
   collapsable: true,
   collapsed: false,
@@ -312,6 +315,8 @@ map.addControl(profile)
 ## Méthodes
 
 **`setFeature(feature)`** : affiche le profil pour un feature OpenLayers (feature 2D ou 3D) : `LineString`, `MultiLineString`, ou un `Polygon` / `MultiPolygon`, parcouru le long de son **anneau extérieur** (les trous sont ignorés ; le profil revient à son point de départ, donc le D+ égale le D-, voir [Types de géométrie](/fr/guide/fonctions#types-de-geometrie)). Une valeur fausse masque le contrôle. Renvoie `this`.
+
+**`focusAt(coordinate)`** : pose le point courant là où la trace passe au plus près d'une coordonnée de la carte, typiquement celle du clic, sur le graphe et sur la carte. Il y reste jusqu'à ce que le pointeur le déplace. Appelé juste après `setFeature`, il attend les altitudes si elles chargent encore. `null` retire le point. Renvoie `this`.
 
 ```js
 const f = new ol.format.GeoJSON().readFeatures(geojson, {

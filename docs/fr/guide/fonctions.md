@@ -30,6 +30,10 @@ Les polygones sont sélectionnables sur la carte comme les lignes. Le survol acc
 
 Le curseur se déplace **en continu**, sur le profil comme sur la carte : entre deux échantillons, position, altitude et temps sont interpolés sur le segment, et une coordonnée de la carte y est projetée. Les échantillons sont les points *mesurés*, non les seules positions que le curseur ait le droit d'occuper : se caler sur le plus proche ferait avancer le marqueur de sommet en sommet, saut bien visible sur un tracé peu dense ou éclairci par `maxPoints`. La pente fait exception : propriété du segment, constante sur toute sa longueur, elle n'est pas interpolée.
 
+`focusAt(coordinate)` pose le point là où la trace passe au plus près d'une coordonnée de la carte, typiquement celle du clic. Il y reste : le pointeur peut le déplacer sur le graphe, et il revient ensuite, ou reste où le pointeur l'a laissé avec `keepFocus: true`. Il survit à un redessin et à un recadrage, et se cache tant qu'il tombe hors de la portion recadrée.
+
+Par défaut, l'infobulle se tient à distance fixe du point, et peut couvrir une montée voisine. Avec `focusLabel: 'clear'`, elle se place juste au-dessus du plus haut de la courbe sur sa largeur, ou juste au-dessous du plus bas, et ne couvre jamais la courbe.
+
 ## Modèle de terrain
 
 Une trace dessinée à la main, relevée depuis un fond de carte ou exportée par un outil qui ne garde pas la troisième dimension n'a **pas de Z**, donc pas de profil. Les altitudes manquantes sont alors lues dans un modèle numérique de terrain, et c'est **actif par défaut** :

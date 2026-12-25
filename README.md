@@ -91,6 +91,14 @@ Labels ship in **English** (default), **French**, **Spanish**, **Italian** and *
 
 > **Coming from 1.x**: the shipped labels used to be French, with no way to ask for another language. English is now the default; add `lang: 'fr'` to keep the panel exactly as it was.
 
+### Current point
+
+Hovering the chart moves a point on the map, and the other way round. `profile.focusAt(coordinate)` puts it where the track passes closest to a map coordinate, typically the clicked one, and waits for the profile if it is still loading. `keepFocus: true` leaves it where the pointer left the chart. `focusLabel: 'clear'` keeps its label off the curve, and `tooltipFormat` writes the label's texts yourself.
+
+### Tracks in several pieces
+
+Nothing joins two pieces of a `MultiLineString`: the gap counts neither in the distance nor in D+ and D-, and the point steps from one piece to the next instead of crossing the void. The pieces are read in the order given.
+
 ### Vertical scale
 
 By default (`verticalScale: 'auto'`) the profile fills the height. That is legible, but the scale changes from one track to the next, so a 2 % ramp looks like a wall and two profiles cannot be compared. A **number** fixes the metres covered per physical centimetre, measured on screen rather than deduced from the nominal 96 dpi, so it follows the browser zoom.

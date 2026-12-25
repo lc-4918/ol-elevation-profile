@@ -30,6 +30,10 @@ Polygons are selectable on the map like lines. Hovering snaps the marker to the 
 
 The cursor moves **continuously**, on the chart as on the map: between two samples, position, elevation and time are interpolated on the segment, and a map coordinate is projected onto it. Samples are the points that were measured, not the only places the cursor is allowed to stand: settling for the nearest one would walk the marker from vertex to vertex, a visible jump on a sparse track or one thinned by `maxPoints`. Slope is the exception: it is a property of the segment, constant along it, so it is not interpolated.
 
+`focusAt(coordinate)` puts the point where the track passes closest to a map coordinate, typically the clicked one. It stays there: the pointer can move it over the chart, and it comes back afterwards, or stays where the pointer left it with `keepFocus: true`. It survives a redraw and a crop, and hides while it falls outside the cropped part.
+
+By default the tooltip sits at a fixed offset from the point, and can cover a climb next to it. With `focusLabel: 'clear'` it stands just above the highest part of the curve it spans, or just below the lowest, and never covers the curve.
+
 ## Terrain model
 
 A track drawn by hand, traced over a basemap, or exported by a tool that drops the third dimension has **no Z**, and therefore no profile. The missing elevations are read from a terrain model instead, and this is **on by default**:

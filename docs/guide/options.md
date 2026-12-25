@@ -161,6 +161,8 @@ new OlElevationProfile({ dem: null, showWithoutElevation: false })  // silent in
 
 **`followMap`**: moving the pointer over the map moves the indicator on the chart. Default: `true`.
 
+**`keepFocus`**: once the pointer leaves the chart, the current point stays where it was, on the chart and on the map, instead of disappearing. Default: `false`.
+
 **`marker`**: show the position marker (dot) on the map as you move along the chart. Default: `true`.
 
 **`collapsable`**: show the collapse/expand button; collapsed, the control shrinks to title + button. Default: `true`.
@@ -286,6 +288,7 @@ const profile = new OlElevationProfile({
   hideOnMapClick: true,
   showWithoutElevation: true,        // no Z by any route: panel + message, or hidden
   followMap: true,
+  keepFocus: false,
   marker: true,
   collapsable: true,
   collapsed: false,
@@ -312,6 +315,8 @@ map.addControl(profile)
 ## Methods
 
 **`setFeature(feature)`**: show the profile for an OpenLayers feature, ideally 3D: `LineString`, `MultiLineString`, or a `Polygon` / `MultiPolygon`, profiled along its **outer ring** (holes are ignored; the profile returns to its starting point, so D+ equals D-, see [Geometry types](/guide/features#geometry-types)). A falsy value hides the control. Returns `this`.
+
+**`focusAt(coordinate)`**: puts the current point where the track passes closest to a map coordinate, typically the clicked one, on the chart and on the map. It stays there until the pointer moves it. Called right after `setFeature`, it waits for the elevations if they are still loading. `null` removes the point. Returns `this`.
 
 ```js
 const f = new ol.format.GeoJSON().readFeatures(geojson, {

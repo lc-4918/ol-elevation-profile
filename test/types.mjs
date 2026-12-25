@@ -51,6 +51,8 @@ p.setOptions({ verticalScale: 'auto', height: 200 });
 const s = p.getStats();
 const dplus: number = s ? s.ascent : 0;
 const z: boolean = ElevationProfile.featureHasZ(new Feature());
+p.focusAt([0, 0]).focusAt(null);
+p.setOptions({ keepFocus: true });
 p.clear();
 ElevationProfile.addTheme('ocean', { area: '#0aa', line: '#066', axis: '#055', text: '#022', focus: '#f60' });
 export { dplus, z };

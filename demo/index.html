@@ -94,6 +94,8 @@
         <option value="en" selected>English</option>
         <option value="fr">français</option>
         <option value="es">español</option>
+        <option value="it">italiano</option>
+        <option value="de">Deutsch</option>
       </select></div>
 
     <h2 data-i18n="secTrack">Track</h2>
@@ -181,8 +183,14 @@
       <select id="units"><option value="meters" data-i18n="unitMeters">meters</option><option value="imperial" data-i18n="unitImperial">imperial</option></select></div>
     <div class="row"><label data-i18n="show">show</label>
       <select id="show"><option>click</option><option>mouseover</option></select></div>
+    <div class="seg"><button data-flag="keepFocus" data-i18n="flagKeepFocus">keep the point</button></div>
 
     <h2 data-i18n="secTooltip">Tooltip</h2>
+    <div class="row"><label data-i18n="focusLabel">placement</label>
+      <select id="focusLabel">
+        <option value="point" data-i18n="flPoint">at the point</option>
+        <option value="clear" data-i18n="flClear">clear of the curve</option>
+      </select></div>
     <div class="chk" id="tooltipItems">
       <label><input type="checkbox" value="distance" checked> <span data-i18n="itemDistance">distance</span></label>
       <label><input type="checkbox" value="elevation" checked> <span data-i18n="itemElevation">elevation</span></label>
@@ -199,6 +207,11 @@
       <label><input type="checkbox" value="duration"> <span data-i18n="itemDuration">total duration</span></label>
     </div>
     <div class="chk"><label><input type="checkbox" id="titleLink"> <span data-i18n="titleLink">link on the title (&laquo;&nbsp;link&nbsp;&raquo; property)</span></label></div>
+    <div class="row"><label data-i18n="titleLinkStyle">link style</label>
+      <select id="titleLinkStyle" disabled>
+        <option value="title" data-i18n="tlTitle">the title</option>
+        <option value="icon" data-i18n="tlIcon">"i" button</option>
+      </select></div>
   </div>
 
   <script>
@@ -226,6 +239,11 @@
       headerItems: ['distance', 'ascent', 'descent', 'minmax']
     });
     map.addControl(profile);
+
+    // The control has already selected the clicked track: its own listener came first.
+    map.on('click', (e) => {
+      if (map.hasFeatureAtPixel(e.pixel)) profile.focusAt(e.coordinate);
+    });
 
     const format = new ol.format.GeoJSON();
     const TRACKS = window.DEMO_TRACKS || [
@@ -258,7 +276,7 @@
     // (text) and data-i18n-title (tooltip + accessible name).
     const UI = {
       en: {
-        tagline: 'Click a track · hover the map or the chart · click empty space to hide.',
+        tagline: 'Click a track · hover the map or the chart · click the track to place the point · click empty space to hide.',
         settings: 'Settings menu', close: 'Close',
         language: 'language',
         secTrack: 'Track', secLayout: 'Layout', secAppearance: 'Appearance', secProfile: 'Profile',
@@ -280,6 +298,7 @@
         itemTime: 'elapsed time', itemAscent: 'D+', itemDescent: 'D-', itemMinmax: 'min-max',
         itemDuration: 'total duration',
         titleLink: 'link on the title ("link" property)',
+        flagKeepFocus: 'keep the point', focusLabel: 'placement', flPoint: 'at the point', flClear: 'clear of the curve', titleLinkStyle: 'link style', tlTitle: 'the title', tlIcon: '"i" button',
         off: 'off', auto: 'auto', autoSuffix: '(auto)',
         phrase: (list, many, lack) => `${many ? 'Tracks' : 'Track'} ${list} ${many ? 'have' : 'has'} no ${lack}.`,
         lackZ: 'elevation',
@@ -289,7 +308,7 @@
         importFailed: 'Import failed: '
       },
       fr: {
-        tagline: 'Cliquez un tracé · survolez la carte ou le profil · cliquez dans le vide pour masquer.',
+        tagline: 'Cliquez un tracé · survolez la carte ou le profil · cliquez le tracé pour poser le point · cliquez dans le vide pour masquer.',
         settings: 'Menu réglages', close: 'Fermer',
         language: 'langue',
         secTrack: 'Tracé', secLayout: 'Placement', secAppearance: 'Apparence', secProfile: 'Profil',
@@ -311,6 +330,7 @@
         itemTime: 'temps écoulé', itemAscent: 'D+', itemDescent: 'D-', itemMinmax: 'min-max',
         itemDuration: 'durée totale',
         titleLink: 'lien sur le titre (propriété "link")',
+        flagKeepFocus: 'garder le point', focusLabel: 'placement', flPoint: 'au point', flClear: 'hors de la courbe', titleLinkStyle: 'forme du lien', tlTitle: 'le titre', tlIcon: 'bouton "i"',
         off: 'aucun', auto: 'auto', autoSuffix: '(auto)',
         phrase: (list, many, lack) => `${many ? 'Les tracés' : 'Le tracé'} ${list} ${many ? "n'ont" : "n'a"} pas ${lack}.`,
         lackZ: "d'altimétrie",
@@ -320,7 +340,7 @@
         importFailed: 'Import impossible : '
       },
       es: {
-        tagline: 'Haga clic en una traza · pase el ratón por el mapa o el perfil · clic en el vacío para ocultar.',
+        tagline: 'Haga clic en una traza · pase el ratón por el mapa o el perfil · clic en la traza para fijar el punto · clic en el vacío para ocultar.',
         settings: 'Menú de ajustes', close: 'Cerrar',
         language: 'idioma',
         secTrack: 'Traza', secLayout: 'Disposición', secAppearance: 'Apariencia', secProfile: 'Perfil',
@@ -342,6 +362,7 @@
         itemTime: 'tiempo transcurrido', itemAscent: 'D+', itemDescent: 'D-', itemMinmax: 'mín-máx',
         itemDuration: 'duración total',
         titleLink: 'enlace en el título (propiedad "link")',
+        flagKeepFocus: 'mantener el punto', focusLabel: 'colocación', flPoint: 'en el punto', flClear: 'fuera de la curva', titleLinkStyle: 'forma del enlace', tlTitle: 'el título', tlIcon: 'botón "i"',
         off: 'ninguno', auto: 'auto', autoSuffix: '(auto)',
         phrase: (list, many, lack) => `${many ? 'Las trazas' : 'La traza'} ${list} no ${many ? 'tienen' : 'tiene'} ${lack}.`,
         lackZ: 'altimetría',
@@ -349,6 +370,72 @@
         lackT: 'tiempo',
         noLine: 'No se ha encontrado ninguna línea (LineString) en el archivo.',
         importFailed: 'Importación fallida: '
+      },
+      it: {
+        tagline: 'Fai clic su un tracciato · passa sulla mappa o sul profilo · clic sul tracciato per posare il punto · clic nel vuoto per nascondere.',
+        settings: 'Menu impostazioni', close: 'Chiudi',
+        language: 'lingua',
+        secTrack: 'Tracciato', secLayout: 'Disposizione', secAppearance: 'Aspetto', secProfile: 'Profilo',
+        secSlope: 'Pendenza', secUnits: 'Unità e selezione', secTooltip: 'Etichetta', secHeader: 'Intestazione',
+        import: 'Importa un file (GeoJSON / GPX / KML)',
+        chooseFile: 'Scegli un file', noFile: 'Nessun file scelto',
+        position: 'posizione', width: 'larghezza', height: 'altezza', theme: 'tema', color: 'colore',
+        opacity: 'opacità dello sfondo', xTicks: 'xTicks', yTicks: 'yTicks',
+        zoomLevels: 'livelli di zoom', smoothing: 'smussamento (m)', verticalScale: 'scala verticale',
+        dem: 'DTM (senza Z)', classSize: 'ampiezza classe', units: 'unità', show: 'selezione',
+        widthAuto: 'larghezza = mappa (auto)', colorTrack: 'tracciato', colorTheme: 'tema',
+        flagGrid: 'griglia', flagCollapsable: 'comprimibile', flagZoom: 'zoom A↔B',
+        flagExportPng: 'esporta PNG', flagSlope: 'attiva la pendenza',
+        zl1: '1 (unico)', vsAuto: 'auto (riempie l\'altezza)',
+        demTerrarium: 'terrarium (AWS, mondo)', demIgn: 'ign (RGE ALTI, Francia)',
+        demCustom: 'funzione propria', demOff: 'disattivato',
+        unitMeters: 'metri', unitImperial: 'imperiale',
+        itemDistance: 'distanza', itemElevation: 'altitudine', itemSlope: 'pendenza',
+        itemTime: 'tempo trascorso', itemAscent: 'D+', itemDescent: 'D-', itemMinmax: 'min-max',
+        itemDuration: 'durata totale',
+        titleLink: 'link sul titolo (proprietà "link")',
+        flagKeepFocus: 'mantieni il punto', focusLabel: 'posizione', flPoint: 'sul punto', flClear: 'fuori dalla curva',
+        titleLinkStyle: 'forma del link', tlTitle: 'il titolo', tlIcon: 'pulsante "i"',
+        off: 'nessuno', auto: 'auto', autoSuffix: '(auto)',
+        phrase: (list, many, lack) => `${many ? 'I tracciati' : 'Il tracciato'} ${list} non ${many ? 'hanno' : 'ha'} ${lack}.`,
+        lackZ: 'altimetria',
+        lackZDem: 'altimetria, e il modello del terreno non ha potuto fornirla',
+        lackT: 'dati di tempo',
+        noLine: 'Nessuna linea (LineString) trovata nel file.',
+        importFailed: 'Importazione non riuscita: '
+      },
+      de: {
+        tagline: 'Strecke anklicken · über Karte oder Profil fahren · Strecke anklicken, um den Punkt zu setzen · ins Leere klicken zum Ausblenden.',
+        settings: 'Einstellungen', close: 'Schließen',
+        language: 'Sprache',
+        secTrack: 'Strecke', secLayout: 'Anordnung', secAppearance: 'Aussehen', secProfile: 'Profil',
+        secSlope: 'Steigung', secUnits: 'Einheiten & Auswahl', secTooltip: 'Beschriftung', secHeader: 'Kopfzeile',
+        import: 'Datei importieren (GeoJSON / GPX / KML)',
+        chooseFile: 'Datei wählen', noFile: 'Keine Datei gewählt',
+        position: 'Position', width: 'Breite', height: 'Höhe', theme: 'Design', color: 'Farbe',
+        opacity: 'Deckkraft Hintergrund', xTicks: 'xTicks', yTicks: 'yTicks',
+        zoomLevels: 'Zoomstufen', smoothing: 'Glättung (m)', verticalScale: 'Höhenmaßstab',
+        dem: 'DGM (ohne Z)', classSize: 'Klassenbreite', units: 'Einheiten', show: 'Auswahl',
+        widthAuto: 'Breite = Karte (auto)', colorTrack: 'Strecke', colorTheme: 'Design',
+        flagGrid: 'Raster', flagCollapsable: 'einklappbar', flagZoom: 'Zoom A↔B',
+        flagExportPng: 'PNG-Export', flagSlope: 'Steigung anzeigen',
+        zl1: '1 (einfach)', vsAuto: 'auto (füllt die Höhe)',
+        demTerrarium: 'terrarium (AWS, weltweit)', demIgn: 'ign (RGE ALTI, Frankreich)',
+        demCustom: 'eigene Funktion', demOff: 'aus',
+        unitMeters: 'Meter', unitImperial: 'imperial',
+        itemDistance: 'Distanz', itemElevation: 'Höhe', itemSlope: 'Steigung',
+        itemTime: 'verstrichene Zeit', itemAscent: 'D+', itemDescent: 'D-', itemMinmax: 'Min-Max',
+        itemDuration: 'Gesamtdauer',
+        titleLink: 'Link auf dem Titel (Eigenschaft "link")',
+        flagKeepFocus: 'Punkt behalten', focusLabel: 'Platzierung', flPoint: 'am Punkt', flClear: 'neben der Kurve',
+        titleLinkStyle: 'Form des Links', tlTitle: 'der Titel', tlIcon: '"i"-Schaltfläche',
+        off: 'aus', auto: 'auto', autoSuffix: '(auto)',
+        phrase: (list, many, lack) => `${many ? 'Die Strecken' : 'Die Strecke'} ${list} ${many ? 'haben' : 'hat'} keine ${lack}.`,
+        lackZ: 'Höhendaten',
+        lackZDem: 'Höhendaten, und das Geländemodell konnte sie nicht liefern',
+        lackT: 'Zeitdaten',
+        noLine: 'Keine Linie (LineString) in der Datei gefunden.',
+        importFailed: 'Import fehlgeschlagen: '
       }
     };
     let ui = UI.en;
@@ -566,7 +653,15 @@
     };
     bindChecks('tooltipItems', 'tooltipItems');
     bindChecks('headerItems', 'headerItems');
-    document.getElementById('titleLink').onchange = function () { profile.setOptions({ titleLink: this.checked ? 'link' : null }); };
+    const linkStyleEl = document.getElementById('titleLinkStyle');
+    document.getElementById('titleLink').onchange = function () {
+      profile.setOptions({ titleLink: this.checked ? 'link' : null }); linkStyleEl.disabled = !this.checked;
+    };
+    bindSelect('titleLinkStyle', 'titleLinkStyle');
+    // Clear of the curve, the label may sit above a summit: the top margin gives it room.
+    document.getElementById('focusLabel').onchange = function () {
+      profile.setOptions({ focusLabel: this.value, margins: { top: this.value === 'clear' ? 34 : 20 } });
+    };
 
     // --- Settings panel (hideable, folded by default on mobile devices) ---
     applyLang(document.getElementById('lang').value);

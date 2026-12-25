@@ -1,6 +1,6 @@
 {
   "name": "ol-elevation-profile",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Synchronized elevation profile control for OpenLayers, rendered with d3. Reads elevation from 3D GPX/GeoJSON, or fills it from a terrain model: AWS tiles, IGN RGE ALTI, XYZ, WMS, GeoTIFF, GeoServer, or your own source.",
   "type": "module",
   "main": "dist/ol-elevation-profile.js",
@@ -37,7 +37,7 @@
   "scripts": {
     "build": "rollup -c && npm run build:types && cp src/ol-elevation-profile.css dist/ol-elevation-profile.css && cp src/css.d.ts dist/css.d.ts",
     "prepublishOnly": "npm run build",
-    "test": "node test/smoke.cjs && node test/ol-sources.mjs && node test/track-source.mjs && node test/vertical-scale.mjs && node test/types.mjs && node test/no-elevation.mjs && node test/title.mjs && node test/focus-label.mjs && node test/pieces.mjs && node test/package.mjs",
+    "test": "node test/smoke.cjs && node test/ol-sources.mjs && node test/track-source.mjs && node test/vertical-scale.mjs && node test/types.mjs && node test/no-elevation.mjs && node test/title.mjs && node test/focus-label.mjs && node test/pieces.mjs && node test/focus-at.mjs && node test/package.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
