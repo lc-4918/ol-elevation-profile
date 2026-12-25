@@ -12,7 +12,7 @@ Every option can be passed to the constructor and most can be changed at runtime
 
 **`height`**: panel height in pixels. Default: `180`.
 
-**`margins`**: inner chart margins, as `{ unit, top, right, bottom, left }`. `unit` is `'px'`, `'em'` or `'rem'`. Default: `{ unit:'px', top:20, right:24, bottom:30, left:48 }` (extra left room for the elevation axis).
+**`margins`**: inner chart margins, as `{ unit, top, right, bottom, left }`. `unit` is `'px'`, `'em'` or `'rem'`. Default: `{ unit:'px', top:20, right:24, bottom:30, left:48 }` (extra left room for the elevation axis). `top: 'auto'`, meant for `focusLabel: 'clear'`, is recomputed for each profile: just the room the tooltip needs when a summit pushes it above the chart, next to nothing otherwise. `height` stays a maximum.
 
 **`responsive`**: when `true`, the width and placement adapt to the map size, including switching to mobile mode. When `false`, fixed values are kept. Default: `true`.
 
@@ -189,7 +189,7 @@ A **back** button appears from the second level and undoes one crop; **show all*
 
 **`tooltipFormat`**: writes the tooltip texts itself, in place of `tooltipItems`. A function `(point, units) => string[]`, one text per item, `point` being `{ x, z, slope, t }` (metres, metres, percent, seconds or `null`). Default: `null`.
 
-**`focusLabel`**: where the tooltip sits. `'point'` puts it at a fixed offset from the point. `'clear'` puts it just above the highest part of the curve it spans, or just below the lowest when there is no room above, so it never covers the curve. About 28 px of top margin (`margins.top`) guarantees there is always room. Default: `'point'`.
+**`focusLabel`**: where the tooltip sits. `'point'` puts it at a fixed offset from the point. `'clear'` puts it just above the highest part of the curve it spans, or just below the lowest when there is no room above, so it never covers the curve. `margins: { top: 'auto' }` guarantees there is always room above. Default: `'point'`.
 
 **`headerItems`**: what the header line shows. String tokens: `'distance'`, `'ascent'`, `'descent'`, `'min'`, `'max'`, `'minmax'`, `'duration'` (total elapsed time). An entry can also be an object pulling a feature property: `{ property, label?, asLink?, linkText? }` (`asLink` renders a URL value as a link). Default: `['distance','ascent','descent','minmax']`.
 

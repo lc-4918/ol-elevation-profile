@@ -12,7 +12,7 @@ Toutes les options se passent au constructeur et la plupart se modifient à l'ex
 
 **`height`** : hauteur du panneau en pixels. Défaut : `180`.
 
-**`margins`** : marges internes du graphe, sous la forme `{ unit, top, right, bottom, left }`. `unit` vaut `'px'`, `'em'` ou `'rem'`. Défaut : `{ unit:'px', top:20, right:24, bottom:30, left:48 }` (plus de place à gauche pour l'axe d'altitude).
+**`margins`** : marges internes du graphe, sous la forme `{ unit, top, right, bottom, left }`. `unit` vaut `'px'`, `'em'` ou `'rem'`. Défaut : `{ unit:'px', top:20, right:24, bottom:30, left:48 }` (plus de place à gauche pour l'axe d'altitude). `top: 'auto'`, à employer avec `focusLabel: 'clear'`, se recalcule pour chaque profil : juste la place de l'infobulle quand un sommet la pousse au-dessus du graphe, presque rien sinon. `height` reste un maximum.
 
 **`responsive`** : si `true`, la largeur et le placement s'adaptent à la taille de la carte, y compris le passage en mode mobile. Si `false`, les valeurs fixes sont conservées. Défaut : `true`.
 
@@ -189,7 +189,7 @@ Un bouton **retour** paraît à partir du deuxième niveau et défait un recadra
 
 **`tooltipFormat`** : écrit soi-même les textes de l'infobulle, à la place de `tooltipItems`. Une fonction `(point, units) => string[]`, un texte par info, `point` valant `{ x, z, slope, t }` (mètres, mètres, pour cent, secondes ou `null`). Défaut : `null`.
 
-**`focusLabel`** : place de l'infobulle. `'point'` la pose à distance fixe du point. `'clear'` la pose juste au-dessus du plus haut de la courbe sur sa largeur, ou juste au-dessous du plus bas faute de place : elle ne couvre jamais la courbe. Environ 28 px de marge haute (`margins.top`) garantissent qu'il y a toujours la place. Défaut : `'point'`.
+**`focusLabel`** : place de l'infobulle. `'point'` la pose à distance fixe du point. `'clear'` la pose juste au-dessus du plus haut de la courbe sur sa largeur, ou juste au-dessous du plus bas faute de place : elle ne couvre jamais la courbe. `margins: { top: 'auto' }` garantit qu'il y a toujours la place au-dessus. Défaut : `'point'`.
 
 **`headerItems`** : contenu de la ligne d'entête. Jetons : `'distance'`, `'ascent'`, `'descent'`, `'min'`, `'max'`, `'minmax'`, `'duration'` (durée totale). Une entrée peut aussi être un objet tirant une propriété du feature : `{ property, label?, asLink?, linkText? }` (`asLink` rend une URL sous forme de lien). Défaut : `['distance','ascent','descent','minmax']`.
 

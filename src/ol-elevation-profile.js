@@ -174,6 +174,11 @@ import * as d3 from 'd3';
     labels: {}                    // surcharges clé à clé, appliquées par-dessus la langue
   };
 
+  // L'étiquette `focusLabel: 'clear'` : son écart à la courbe et sa marge intérieure haute et basse.
+  const LABEL_GAP = 8, LABEL_PAD_Y = 2;
+  // La marge haute `'auto'` au plus court : la moitié du plus haut libellé de l'axe, ou la lettre d'une borne.
+  const AUTO_TOP_MIN = 8, AUTO_TOP_MARKED = 18;
+
   /** Libellés de la langue [lang], corrigés par les surcharges [over]. */
   function resolveLabels(lang, over) {
     return deepMerge(LOCALES[lang] || LOCALES.en, over || null);
@@ -893,7 +898,10 @@ import * as d3 from 'd3';
    * @property {'top'|'bottom'|'left'|'right'|'top-left'|'top-right'|'bottom-left'|'bottom-right'} [position='bottom'] Anchor on the map.
    * @property {number|'auto'|'100%'|'full'} [width=520] Width in px (capped to the map width), or full map width.
    * @property {number} [height=180] Height in px.
-   * @property {{unit:('px'|'em'|'rem'),top:number,right:number,bottom:number,left:number}} [margins] Inner chart margins.
+   * @property {{unit?:('px'|'em'|'rem'),top?:(number|'auto'),right?:number,bottom?:number,left?:number}} [margins] Inner
+   *   chart margins. `top: 'auto'`, meant for `focusLabel: 'clear'`, is recomputed for each
+   *   profile: just what the tooltip needs when a summit pushes it above the chart, next to
+   *   nothing otherwise.
    * @property {'meters'|'imperial'} [units='meters'] Distance/elevation units.
    * @property {string} [theme='steelblue'] Built-in theme name or a colors object.
    * @property {?string} [color=null] `null` = theme, `'auto'` = track color (area = color, darker line), or a CSS color.
@@ -958,8 +966,8 @@ import * as d3 from 'd3';
    *   `z` are in metres, `slope` in percent, `t` in seconds.
    * @property {'point'|'clear'} [focusLabel='point'] Where the tooltip sits. `'point'`: at a fixed
    *   offset from the point. `'clear'`: just above the highest part of the curve it spans, or
-   *   just below the lowest when there is no room above, so it never covers the curve. About
-   *   28 px of top margin (see `margins`) guarantees there is always room.
+   *   just below the lowest when there is no room above, so it never covers the curve. A top
+   *   margin of `'auto'` (see `margins`) guarantees there is always room above.
    * @property {Array<string|{property:string,label?:string,asLink?:boolean,linkText?:string}>} [headerItems] Header content (string tokens: distance, ascent, descent, min, max, minmax, `'duration'` = total elapsed time).
    * @property {('en'|'fr'|'es'|'it'|'de')} [lang='en'] Language of the shipped labels. An unknown
    *   code falls back to English rather than leaving keys empty.
@@ -2055,7 +2063,8 @@ import * as d3 from 'd3';
       const W = Math.max(220, cw - 16);
       const H = typeof o.height === 'number' ? o.height : 180;
 
-      const mt = toPx(m.top), mr = toPx(m.right), mb = toPx(m.bottom), ml = toPx(m.left);
+      const autoTop = m.top === 'auto';
+      const mr = toPx(m.right), mb = toPx(m.bottom), ml = toPx(m.left);
       const innerW = Math.max(10, W - ml - mr);
       const xTicks = o.xTicks != null ? o.xTicks : Math.max(2, Math.round(innerW / 80));
 
@@ -2063,7 +2072,13 @@ import * as d3 from 'd3';
       // MAXIMUM : sous un plafond d'exagération, le graphe se contente de ce que le dessin
       // occupe, et le panneau se réduit d'autant plutôt que de rester vide au-dessus.
       const zpad = (s.max - s.min) * 0.1 || 10;
-      const y = this._yScale(s, zpad, Math.max(10, H - mt - mb), innerW);
+      // La marge haute automatique dépend du sommet, donc de l'échelle : le graphe se calcule
+      // comme si elle prenait toute sa place, et le panneau rend ce qu'elle n'a pas pris.
+      const labelRoom = autoTop ? this._clearLabelHeight() + LABEL_GAP + 1 : 0;   // + 1 : le liseré
+      const y = this._yScale(s, zpad, Math.max(10, H - (autoTop ? Math.max(labelRoom, AUTO_TOP_MIN) : toPx(m.top)) - mb), innerW);
+      // Une borne A ou B posée écrit sa lettre au-dessus du graphe.
+      const autoTopMin = this._zoomA != null || this._zoomB != null ? AUTO_TOP_MARKED : AUTO_TOP_MIN;
+      const mt = autoTop ? Math.ceil(Math.max(autoTopMin, labelRoom - y(s.max))) : toPx(m.top);
       const innerH = this._chartHeight;
       const Hsvg = innerH + mt + mb;
       const yTicks = o.yTicks != null ? o.yTicks : Math.max(2, Math.round(innerH / 40));
@@ -2471,20 +2486,29 @@ import * as d3 from 'd3';
      * @private
      */
     _setClearLabel(d, texts) {
-      const GAP_CURVE = 8, GAP_BETWEEN = 8, PAD_X = 6, PAD_Y = 2;
+      const GAP_BETWEEN = 8, PAD_X = 6;
       const px = this._x(d.x);
       const t = this._focus.select('.oep-focus-txt').attr('text-anchor', 'start').attr('x', 0).attr('y', 0);
       t.selectAll('tspan').data(texts).join('tspan')
         .attr('class', (_, i) => i === 0 ? 'oep-focus-item oep-focus-first' : 'oep-focus-item')
         .attr('dx', (_, i) => i === 0 ? null : GAP_BETWEEN).text((text) => text);
-      const bb = t.node().getBBox(), width = bb.width + 2 * PAD_X, height = bb.height + 2 * PAD_Y;
+      const bb = t.node().getBBox(), width = bb.width + 2 * PAD_X, height = bb.height + 2 * LABEL_PAD_Y;
       const left = Math.max(0, Math.min(this._dims.innerW - width, px - width / 2));
       const [highest, lowest] = this._curveSpan(left, left + width);
-      const above = highest - GAP_CURVE - height, below = lowest + GAP_CURVE;
+      const above = highest - LABEL_GAP - height, below = lowest + LABEL_GAP;
       const top = above >= -this._dims.mt || below + height > this._dims.innerH ? above : below;
-      t.attr('x', left + PAD_X).attr('y', top + PAD_Y - bb.y);
+      t.attr('x', left + PAD_X).attr('y', top + LABEL_PAD_Y - bb.y);
       this._focus.select('.oep-focus-bg').attr('x', left).attr('y', top).attr('width', width).attr('height', height);
       this._focus.select('.oep-focus-line').attr('x1', px).attr('x2', px).attr('y1', Math.min(0, top + height));
+    }
+    /** La hauteur de l'étiquette `'clear'`, mesurée avec la police que le CSS lui donne. @private */
+    _clearLabelHeight() {
+      const probe = d3.select(this._body).append('svg').attr('class', 'oep-svg');
+      const text = probe.append('text').attr('class', 'oep-focus-txt').text('0');
+      let height = 0;
+      try { height = text.node().getBBox().height; } catch (e) { /* pas de mise en page : valeur nominale */ }
+      probe.remove();
+      return (height || 16) + 2 * LABEL_PAD_Y;
     }
     /** Le plus haut et le plus bas de la courbe, en pixels, entre deux abscisses du graphe. @private */
     _curveSpan(left, right) {

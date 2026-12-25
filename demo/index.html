@@ -658,9 +658,9 @@
       profile.setOptions({ titleLink: this.checked ? 'link' : null }); linkStyleEl.disabled = !this.checked;
     };
     bindSelect('titleLinkStyle', 'titleLinkStyle');
-    // Clear of the curve, the label may sit above a summit: the top margin gives it room.
+    // Clear of the curve, the label may sit above a summit: the automatic top margin gives it just that room.
     document.getElementById('focusLabel').onchange = function () {
-      profile.setOptions({ focusLabel: this.value, margins: { top: this.value === 'clear' ? 34 : 20 } });
+      profile.setOptions({ focusLabel: this.value, margins: { top: this.value === 'clear' ? 'auto' : 20 } });
     };
 
     // --- Settings panel (hideable, folded by default on mobile devices) ---

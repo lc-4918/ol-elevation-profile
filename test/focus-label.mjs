@@ -87,6 +87,28 @@ for (let step = 0; step <= 400; step++) {
 check('clear: the label never covers the curve', covered === 0);
 check('clear: it stays inside the panel', outside === 0);
 check('clear: it follows the relief rather than a fixed line', tops.size > 5);
+// ---- the automatic top margin ------------------------------------------------
+const flatThenPeak = (heights, options) => {
+  const line = { ...rugged, getCoordinates: () => heights.map((z, i) => [...fromLonLat([6 + i / 100, 45]), z]) };
+  const sized = new Profile({ dem: null, width: 600, height: 200, focusLabel: 'clear', margins: { top: 'auto' }, ...options });
+  sized.setFeature({ getGeometry: () => line, get: () => undefined, getProperties: () => ({}), getStyle: () => null });
+  return sized;
+};
+const LABEL_HEIGHT = TEXT_HEIGHT + 4;
+const summit = flatThenPeak(HEIGHTS);
+let highestTop = Infinity;
+for (let step = 0; step <= 400; step++) {
+  summit._setFocus(summit._sampleAt(summit.getStats().distance * step / 400));
+  highestTop = Math.min(highestTop, Number(summit.element.querySelector('.oep-focus-bg').getAttribute('y')));
+}
+check('auto margin: the label above the summit fits, with nothing to spare',
+  highestTop >= -summit._dims.mt && highestTop + summit._dims.mt <= 2);
+check('auto margin: never more than the label and its gap', summit._dims.mt <= LABEL_HEIGHT + 8 + 1);
+const low = flatThenPeak([600, 601, 600, 602, 600], { verticalScale: 200 });
+check('auto margin: next to nothing when the label fits under the top of the chart', low._dims.mt === 8);
+const svgHeight = Number(summit.element.querySelector('.oep-svg').getAttribute('height'));
+check('auto margin: the height stays a maximum', svgHeight <= 200);
+
 const items = [...clear.element.querySelectorAll('.oep-focus-item')].map((item) => item.textContent);
 check('clear: one item per text of tooltipFormat', items.length === 2 && items[1] === '600 m');
 

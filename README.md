@@ -93,7 +93,7 @@ Labels ship in **English** (default), **French**, **Spanish**, **Italian** and *
 
 ### Current point
 
-Hovering the chart moves a point on the map, and the other way round. `profile.focusAt(coordinate)` puts it where the track passes closest to a map coordinate, typically the clicked one, and waits for the profile if it is still loading. `keepFocus: true` leaves it where the pointer left the chart. `focusLabel: 'clear'` keeps its label off the curve, and `tooltipFormat` writes the label's texts yourself.
+Hovering the chart moves a point on the map, and the other way round. `profile.focusAt(coordinate)` puts it where the track passes closest to a map coordinate, typically the clicked one, and waits for the profile if it is still loading. `keepFocus: true` leaves it where the pointer left the chart. `focusLabel: 'clear'` keeps its label off the curve, `margins: { top: 'auto' }` gives it just the room each profile needs above the chart, and `tooltipFormat` writes the label's texts yourself.
 
 ### Tracks in several pieces
 

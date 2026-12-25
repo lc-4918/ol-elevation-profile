@@ -120,7 +120,7 @@ The point shows on the map and on the chart. If the profile is still loading, it
 ```js
 new OlElevationProfile({
   focusLabel: 'clear',
-  margins: { top: 34 },               // room for the tooltip above a summit
+  margins: { top: 'auto' },           // just the room this profile needs above it
   tooltipFormat: ({ x, z, slope }) => [
     `${(x / 1000).toFixed(2)} km`, `${Math.round(z)} m`, `${slope.toFixed(1)} %`
   ]

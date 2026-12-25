@@ -120,7 +120,7 @@ Le point paraît sur la carte et sur le graphe. Si le profil charge encore, il a
 ```js
 new OlElevationProfile({
   focusLabel: 'clear',
-  margins: { top: 34 },               // la place de l'infobulle au-dessus d'un sommet
+  margins: { top: 'auto' },           // juste la place qu'il faut au-dessus de ce profil
   tooltipFormat: ({ x, z, slope }) => [
     `${(x / 1000).toFixed(2)} km`, `${Math.round(z)} m`, `${slope.toFixed(1)} %`
   ]
